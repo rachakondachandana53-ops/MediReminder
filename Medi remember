@@ -1,0 +1,146 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MediReminder</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #eef5ff;
+  padding: 20px;
+}
+.container {
+  max-width: 500px;
+  margin: auto;
+  background: white;
+  padding: 20px;
+  border-radius: 18px;
+}
+h1 { color: #1674d1; }
+input, button {
+  width: 100%;
+  padding: 12px;
+  margin: 8px 0;
+  box-sizing: border-box;
+}
+button {
+  background: #1674d1;
+  color: white;
+  border: none;
+  border-radius: 8px;
+}
+.item {
+  background: #e8f2ff;
+  padding: 12px;
+  margin-top: 10px;
+  border-radius: 10px;
+}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>💊 MediReminder</h1>
+<p>Never forget your medicines!</p>
+
+<input id="name" placeholder="Medicine name">
+<input id="time" type="time">
+
+<button onclick="addMedicine()">Add Medicine</button>
+<button onclick="voiceInput()">🎤 Voice Input</button>
+
+<div id="list"></div>
+</div>
+
+<script>
+let medicines = JSON.parse(localStorage.getItem("medicines") || "[]");
+
+function save() {
+  localStorage.setItem("medicines", JSON.stringify(medicines));
+  display();
+}
+
+function addMedicine() {
+  let name = document.getElementById("name").value.trim();
+  let time = document.getElementById("time").value;
+
+  if (!name || !time) {
+    alert("Enter medicine name and time");
+    return;
+  }
+
+  medicines.push({name, time, taken:false});
+  save();
+}
+
+function display() {
+  let list = document.getElementById("list");
+  list.innerHTML = "";
+
+  medicines.forEach((m, i) => {
+    let div = document.createElement("div");
+    div.className = "item";
+
+    let title = document.createElement("b");
+    title.textContent = m.name;
+
+    let details = document.createElement("p");
+    details.textContent = "Time: " + m.time +
+      " | " + (m.taken ? "Taken ✅" : "Pending");
+
+    let btn = document.createElement("button");
+    btn.textContent = "Mark as Taken";
+    btn.onclick = () => {
+      medicines[i].taken = true;
+      save();
+    };
+
+    let del = document.createElement("button");
+    del.textContent = "Delete";
+    del.onclick = () => {
+      medicines.splice(i, 1);
+      save();
+    };
+
+    div.append(title, details, btn, del);
+    list.appendChild(div);
+  });
+}
+
+function voiceInput() {
+  const Speech = window.SpeechRecognition ||
+                window.webkitSpeechRecognition;
+
+  if (!Speech) {
+    alert("Voice input is not supported in this browser");
+    return;
+  }
+
+  let recognition = new Speech();
+  recognition.lang = "en-IN";
+  recognition.start();
+
+  recognition.onresult = e => {
+    document.getElementById("name").value =
+      e.results[0][0].transcript;
+  };
+}
+
+function checkReminder() {
+  let now = new Date();
+  let time = now.getHours().toString().padStart(2,"0") +
+             ":" + now.getMinutes().toString().padStart(2,"0");
+
+  medicines.forEach(m => {
+    if (m.time === time && !m.taken) {
+      alert("Medicine Reminder: " + m.name);
+    }
+  });
+}
+
+setInterval(checkReminder, 60000);
+display();
+</script>
+</body>
+</html>
